@@ -196,6 +196,16 @@ def scenario_demo(demande: Demande) -> dict:
     return {"titre": sujet[:80], "style_visuel": STYLES[demande.style], "episodes": episodes}
 
 
+RAISONNEMENT = re.compile(r"<think>.*?</think>", re.S | re.I)
+
+
+def retirer_raisonnement(texte: str) -> str:
+    """Supprime le raisonnement des modeles « thinking » (balises <think>), y compris
+    une balise restee ouverte faute de fermeture : ne reste que la reponse finale."""
+    texte = RAISONNEMENT.sub("", texte or "")
+    return re.sub(r"<think>.*", "", texte, flags=re.S | re.I).strip()
+
+
 def _extraire_json(texte: str) -> dict:
     try:
         resultat = json.loads(texte)
@@ -230,7 +240,7 @@ def _appel(cfg: Config, consigne: str, contenu: list[dict]) -> dict:
         message = reponse.json()["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError, ValueError):
         raise ErreurFournisseur("Réponse inattendue du modèle de script.") from None
-    return _extraire_json(message or "")
+    return _extraire_json(retirer_raisonnement(message or ""))
 
 
 def _demande_en_texte(demande: Demande, image_data_url: str | None) -> list[dict]:

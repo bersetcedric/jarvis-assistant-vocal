@@ -39,6 +39,30 @@ Sans aucune clé, Bobine tourne en **mode démo** : script gabarit, visuels
 abstraits, vidéo muette sous-titrée. Cela suffit pour vérifier l'installation
 et le montage.
 
+## Écrire le script avec un modèle local
+
+Le script peut être écrit par un modèle qui tourne sur ton PC, sans clé ni
+facturation, à condition qu'il soit servi par un serveur compatible OpenAI
+(Ollama, llama.cpp, LM Studio…). Dans `.env` :
+
+```
+STUDIO_SCRIPT_URL=http://127.0.0.1:11434/v1
+STUDIO_SCRIPT_CLE=local
+STUDIO_MODELE_SCRIPT=<nom exact du modèle dans ton serveur>
+```
+
+- Une adresse HTTP n'est acceptée que pour une machine locale (`127.0.0.1`,
+  `localhost`) ; toute autre adresse doit être en HTTPS.
+- Les modèles « thinking » (qui écrivent leur raisonnement entre balises
+  `<think>`) sont supportés : le raisonnement est retiré avant lecture du
+  scénario. Un modèle qui n'accepte pas le mode JSON forcé est appelé sans ce
+  mode, la consigne suffit alors.
+- Qualité : un petit modèle (7 milliards de paramètres) écrit des scénarios
+  plus faibles et peut mal suivre le format. Pour une vidéo de qualité, préfère
+  un modèle plus grand.
+- Les images et la voix ne passent pas par ce modèle : elles restent sur
+  Agnes, OpenAI ou ElevenLabs, ou en visuels abstraits sans clé.
+
 ## Formats, qualité et durée
 
 | Format | Usage | Taille en 1080p |

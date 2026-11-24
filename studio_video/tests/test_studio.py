@@ -269,3 +269,40 @@ def test_script_sans_mode_json_force(tmp_path, monkeypatch):
     assert len(corps_recus) == 2 and "response_format" not in corps_recus[1][1]
     assert corps_recus[0][0] == "https://apihub.agnes-ai.com/v1/chat/completions"
     assert corps_recus[0][2] == "Bearer cle-agnes" and corps_recus[0][1]["model"] == "agnes-2.5-flash"
+
+
+def test_raisonnement_des_modeles_thinking_retire():
+    from studio.scenario import retirer_raisonnement
+
+    brut = '<think>Je dois repondre {"faux": true}.</think>\n{"titre": "T", "episodes": []}'
+    assert retirer_raisonnement(brut) == '{"titre": "T", "episodes": []}'
+    assert retirer_raisonnement("<THINK>a</THINK>ok") == "ok"
+    assert retirer_raisonnement('avant <think>sans fin {"x": 1}') == "avant"
+    assert retirer_raisonnement('{"sans": "balise"}') == '{"sans": "balise"}'
+
+
+def test_script_local_avec_raisonnement(tmp_path, monkeypatch):
+    import httpx
+
+    from studio import http
+
+    adresses = []
+
+    def fausse_requete(methode, url, **kwargs):
+        adresses.append(url)
+        texte = '<think>Plan : {un brouillon}</think>{"titre": "Local", "episodes": [{"scenes": [{"narration": "Salut", "visuel": "v"}]}]}'
+        return httpx.Response(200, json={"choices": [{"message": {"content": texte}}]})
+
+    monkeypatch.setattr(httpx, "request", fausse_requete)
+    monkeypatch.setattr(http, "PAUSES", (0, 0, 0))
+    cfg = _cfg(tmp_path, STUDIO_SCRIPT_URL="http://127.0.0.1:11434/v1/", STUDIO_SCRIPT_CLE="ollama",
+               STUDIO_MODELE_SCRIPT="qwen-local")
+    assert cfg.url_script == "http://127.0.0.1:11434/v1" and not cfg.demo
+    scenario = generer_scenario(Demande(idee="une idee", duree=15).valider(), cfg)
+    assert scenario["titre"] == "Local" and adresses == ["http://127.0.0.1:11434/v1/chat/completions"]
+
+
+def test_adresse_http_refusee_hors_local(tmp_path):
+    assert _cfg(tmp_path, STUDIO_SCRIPT_URL="http://exemple.com/v1", STUDIO_SCRIPT_CLE="x").url_script == "https://api.openai.com/v1"
+    assert _cfg(tmp_path, STUDIO_SCRIPT_URL="https://exemple.com/v1/", STUDIO_SCRIPT_CLE="x").url_script == "https://exemple.com/v1"
+    assert _cfg(tmp_path, STUDIO_SCRIPT_URL="http://localhost:8080/v1", STUDIO_SCRIPT_CLE="x").url_script == "http://localhost:8080/v1"

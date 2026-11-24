@@ -14,6 +14,19 @@ URL_OPENAI = "https://api.openai.com/v1"
 URL_AGNES = "https://apihub.agnes-ai.com/v1"
 
 
+HOTES_LOCAUX = ("127.0.0.1", "localhost", "[::1]")
+
+
+def _url_valide(url: str, repli: str) -> str:
+    """Accepte une adresse HTTPS, ou HTTP uniquement pour un serveur local (Ollama, llama.cpp)."""
+    url = url.strip().rstrip("/")
+    if url.startswith("https://"):
+        return url
+    if url.startswith("http://") and any(url[len("http://"):].startswith(h) for h in HOTES_LOCAUX):
+        return url
+    return repli
+
+
 def _lire_env(chemin: Path) -> dict[str, str]:
     valeurs: dict[str, str] = {}
     if not chemin.is_file():
@@ -82,9 +95,7 @@ def charger(env: dict[str, str] | None = None) -> Config:
     cle_agnes = lire("AGNES_API_KEY")
     cle_script = lire("STUDIO_SCRIPT_CLE") or cle_agnes or lire("OPENAI_API_KEY")
     agnes = bool(cle_agnes) and not lire("STUDIO_SCRIPT_CLE")
-    url_script = lire("STUDIO_SCRIPT_URL", URL_AGNES if agnes else URL_OPENAI).rstrip("/")
-    if not url_script.startswith("https://"):
-        url_script = URL_OPENAI
+    url_script = _url_valide(lire("STUDIO_SCRIPT_URL", URL_AGNES if agnes else URL_OPENAI), URL_OPENAI)
     return Config(
         cle_openai=lire("OPENAI_API_KEY"),
         cle_script=cle_script,
